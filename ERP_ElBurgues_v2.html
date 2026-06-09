@@ -1,0 +1,832 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>El Burgués — ERP</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+:root{--r:#8B0000;--d:#C9A84C;--g:#3B6D11;--gb:#EAF3DE;--rb:#FCEBEB;--rt:#A32D2D;--bg:#f7f5f2;--bg2:#fff;--txt:#1a1a1a;--txt2:#666;--bdr:#e0ddd8}
+*{margin:0;padding:0;box-sizing:border-box}
+body{font-family:system-ui,sans-serif;background:var(--bg);color:var(--txt);font-size:14px}
+
+/* LOGIN */
+#loginScreen{display:flex;align-items:center;justify-content:center;min-height:100vh;background:var(--bg)}
+.login-card{background:var(--bg2);border:0.5px solid var(--bdr);border-radius:14px;padding:40px 36px;width:360px}
+.login-logo{width:52px;height:52px;background:var(--r);border-radius:10px;display:flex;align-items:center;justify-content:center;font-size:16px;font-weight:600;color:var(--d);margin:0 auto 18px}
+.login-title{text-align:center;font-size:20px;font-weight:500;margin-bottom:4px}
+.login-sub{text-align:center;font-size:13px;color:var(--txt2);margin-bottom:28px}
+.login-group{margin-bottom:14px}
+.login-group label{display:block;font-size:12px;color:var(--txt2);margin-bottom:5px}
+.login-group input{width:100%;padding:10px 12px;border:0.5px solid var(--bdr);border-radius:7px;font-size:14px;background:var(--bg);color:var(--txt)}
+.login-group input:focus{outline:none;border-color:var(--r)}
+.login-btn{width:100%;padding:11px;background:var(--r);color:#fff;border:none;border-radius:7px;font-size:14px;font-weight:500;cursor:pointer;margin-top:8px}
+.login-btn:hover{background:#6e0000}
+.login-error{font-size:12px;color:var(--rt);text-align:center;margin-top:8px;display:none}
+.login-users{margin-top:20px;padding-top:16px;border-top:0.5px solid var(--bdr)}
+.login-users p{font-size:11px;color:var(--txt2);margin-bottom:8px}
+.user-chip{display:inline-block;padding:3px 8px;border-radius:20px;font-size:11px;border:0.5px solid var(--bdr);background:var(--bg);margin:2px;cursor:pointer}
+.user-chip:hover{border-color:var(--r);color:var(--r)}
+
+/* APP LAYOUT */
+#appScreen{display:none;min-height:100vh}
+.app{display:flex;min-height:100vh}
+.sidebar{width:200px;background:#111;color:#fff;display:flex;flex-direction:column;flex-shrink:0}
+.sidebar-brand{padding:18px 16px 14px;border-bottom:0.5px solid rgba(255,255,255,.1)}
+.brand-logo{width:36px;height:36px;background:var(--r);border-radius:7px;display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:600;color:var(--d);margin-bottom:9px}
+.brand-name{font-size:14px;font-weight:500}
+.brand-sub{font-size:10px;color:rgba(255,255,255,.4);margin-top:1px}
+.nav{flex:1;padding:10px 0;overflow-y:auto}
+.nav-sec{padding:12px 16px 3px;font-size:10px;color:rgba(255,255,255,.3);letter-spacing:.08em;text-transform:uppercase}
+.nav-item{display:flex;align-items:center;gap:8px;padding:8px 16px;font-size:13px;color:rgba(255,255,255,.6);cursor:pointer;transition:background .1s}
+.nav-item:hover{background:rgba(255,255,255,.07);color:#fff}
+.nav-item.active{background:var(--r);color:#fff}
+.nav-item svg{width:15px;height:15px;flex-shrink:0}
+.sidebar-foot{padding:12px 16px;border-top:0.5px solid rgba(255,255,255,.1)}
+.user-info{display:flex;align-items:center;gap:8px}
+.user-av{width:28px;height:28px;border-radius:50%;background:var(--r);display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:500;color:#fff;flex-shrink:0}
+.user-name{font-size:12px;color:rgba(255,255,255,.8)}
+.user-role{font-size:10px;color:rgba(255,255,255,.4)}
+.logout-btn{margin-left:auto;background:none;border:none;color:rgba(255,255,255,.4);cursor:pointer;font-size:18px;line-height:1}
+.logout-btn:hover{color:#fff}
+
+.main{flex:1;display:flex;flex-direction:column;overflow:hidden}
+.topbar{background:var(--bg2);border-bottom:0.5px solid var(--bdr);padding:0 22px;height:50px;display:flex;align-items:center;justify-content:space-between;flex-shrink:0}
+.topbar-title{font-size:14px;font-weight:500}
+.topbar-right{display:flex;align-items:center;gap:10px}
+.badge-sm{font-size:11px;padding:3px 8px;border-radius:20px;background:var(--gb);color:var(--g);border:0.5px solid #C0DD97}
+.content{flex:1;overflow-y:auto;padding:20px}
+
+.page{display:none}
+.page.active{display:block}
+
+/* CARDS / GRIDS */
+.kpi-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:10px;margin-bottom:20px}
+.kpi{background:var(--bg2);border:0.5px solid var(--bdr);border-radius:9px;padding:13px 15px}
+.kpi-lbl{font-size:11px;color:var(--txt2);margin-bottom:5px}
+.kpi-val{font-size:20px;font-weight:500}
+.kpi-val.r{color:var(--r)}.kpi-val.g{color:var(--g)}
+.kpi-sub{font-size:11px;color:var(--txt2);margin-top:3px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:18px}
+.g3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-bottom:18px}
+.card{background:var(--bg2);border:0.5px solid var(--bdr);border-radius:9px;padding:15px 17px;margin-bottom:18px}
+.card-title{font-size:13px;font-weight:500;margin-bottom:13px}
+.chart-wrap{height:190px;position:relative}
+
+table{width:100%;border-collapse:collapse;font-size:12.5px}
+th{text-align:left;font-size:11px;font-weight:500;color:var(--txt2);padding:7px 9px;border-bottom:0.5px solid var(--bdr)}
+td{padding:8px 9px;border-bottom:0.5px solid var(--bdr);color:var(--txt)}
+tr:last-child td{border-bottom:none}
+tr:hover td{background:var(--bg)}
+
+.badge{display:inline-block;font-size:10.5px;padding:2px 7px;border-radius:20px;font-weight:500}
+.bv{background:var(--gb);color:var(--g)}.br{background:var(--rb);color:var(--rt)}
+.ba{background:#FAEEDA;color:#633806}.bg{background:#F1EFE8;color:#5F5E5A}
+
+/* CATALOG */
+.cat-toolbar{display:flex;gap:10px;align-items:center;margin-bottom:16px;flex-wrap:wrap}
+.cat-toolbar input{flex:1;min-width:180px;padding:8px 11px;border:0.5px solid var(--bdr);border-radius:7px;font-size:13px;background:var(--bg2)}
+.cat-toolbar input:focus{outline:none;border-color:var(--r)}
+.cat-filter-btn{padding:7px 13px;border:0.5px solid var(--bdr);border-radius:7px;font-size:12px;background:var(--bg2);cursor:pointer;white-space:nowrap}
+.cat-filter-btn.sel{background:var(--r);color:#fff;border-color:var(--r)}
+.cat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}
+.prod-card{background:var(--bg2);border:0.5px solid var(--bdr);border-radius:9px;overflow:hidden;cursor:pointer;transition:border-color .12s}
+.prod-card:hover{border-color:var(--r)}
+.prod-img{height:110px;background:var(--bg);display:flex;align-items:center;justify-content:center;font-size:42px}
+.prod-body{padding:10px 12px}
+.prod-name{font-size:12.5px;font-weight:500;margin-bottom:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prod-cat{font-size:10.5px;color:var(--txt2);margin-bottom:7px}
+.prod-price{font-size:15px;font-weight:500;color:var(--r)}
+.prod-cost{font-size:11px;color:var(--txt2);margin-top:2px}
+.prod-margin{font-size:11px;color:var(--g);margin-top:1px}
+.prod-stock{font-size:11px;margin-top:4px}
+.prod-actions{display:flex;gap:6px;margin-top:8px}
+.prod-actions button{flex:1;padding:5px 0;font-size:11px;border-radius:6px;border:0.5px solid var(--bdr);background:var(--bg);cursor:pointer}
+.prod-actions .btn-add{background:var(--r);color:#fff;border-color:var(--r)}
+
+/* MODAL */
+.modal-bg{display:none;position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:200;align-items:center;justify-content:center}
+.modal-bg.open{display:flex}
+.modal{background:var(--bg2);border-radius:12px;padding:24px 26px;width:480px;max-width:95vw;max-height:88vh;overflow-y:auto}
+.modal-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:18px}
+.modal-head h3{font-size:15px;font-weight:500}
+.modal-close{background:none;border:none;font-size:20px;cursor:pointer;color:var(--txt2)}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}
+.form-g{display:flex;flex-direction:column;gap:4px}
+.form-g label{font-size:11px;color:var(--txt2)}
+.form-g input,.form-g select,.form-g textarea{padding:8px 10px;border:0.5px solid var(--bdr);border-radius:6px;font-size:13px;background:var(--bg2);color:var(--txt)}
+.form-g input:focus,.form-g select:focus{outline:none;border-color:var(--r)}
+.form-g textarea{resize:vertical;min-height:60px}
+.modal-foot{display:flex;gap:8px;justify-content:flex-end;margin-top:18px;padding-top:14px;border-top:0.5px solid var(--bdr)}
+
+/* POS */
+.pos-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.pos-item{background:var(--bg2);border:0.5px solid var(--bdr);border-radius:8px;padding:10px;cursor:pointer;text-align:center}
+.pos-item:hover{border-color:var(--r)}.pos-item:active{background:var(--bg)}
+.pos-emoji{font-size:24px;display:block;margin-bottom:4px}
+.pos-name{font-size:11px;font-weight:500;margin-bottom:2px}
+.pos-price{font-size:13px;font-weight:500;color:var(--r)}
+.order-row{display:flex;justify-content:space-between;align-items:center;padding:7px 0;border-bottom:0.5px solid var(--bdr);font-size:12.5px}
+.order-row:last-child{border-bottom:none}
+.order-total{display:flex;justify-content:space-between;padding:10px 0 3px;font-weight:500;font-size:14px;border-top:0.5px solid var(--bdr);margin-top:7px}
+
+/* SCHEDULE */
+.sch-head{display:grid;grid-template-columns:36px 72px 82px 76px 76px 76px 88px;gap:3px;padding:5px 8px;font-size:10.5px;font-weight:500;color:var(--txt2);background:var(--bg);border-radius:6px 6px 0 0}
+.sch-row{display:grid;grid-template-columns:36px 72px 82px 76px 76px 76px 88px;gap:3px;padding:6px 8px;font-size:11.5px;border-bottom:0.5px solid var(--bdr)}
+.sch-row:hover{background:var(--bg)}
+
+.btn-p{background:var(--r);color:#fff;border:none;padding:8px 16px;border-radius:7px;font-size:13px;cursor:pointer;font-weight:500}
+.btn-p:hover{background:#6e0000}
+.btn-s{background:var(--bg2);color:var(--txt);border:0.5px solid var(--bdr);padding:8px 14px;border-radius:7px;font-size:13px;cursor:pointer}
+.btn-sm{padding:4px 9px;font-size:11px;border-radius:5px;border:0.5px solid var(--bdr);background:var(--bg2);color:var(--txt2);cursor:pointer}
+.btn-sm:hover{background:var(--bg)}
+.btn-icon{padding:5px 9px;font-size:11px;border-radius:5px;border:0.5px solid var(--bdr);background:var(--bg2);cursor:pointer}
+
+.inv-bar{display:flex;align-items:center;gap:6px;font-size:11px}
+.inv-bar-bg{flex:1;height:5px;background:var(--bdr);border-radius:3px}
+.inv-bar-fill{height:5px;border-radius:3px;background:var(--r)}
+
+.bal-ok{display:flex;align-items:center;gap:8px;padding:11px 14px;border-radius:7px;margin-bottom:18px;font-size:12.5px;font-weight:500;background:var(--gb);color:var(--g);border:0.5px solid #C0DD97}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════ LOGIN ═══════════════ -->
+<div id="loginScreen">
+  <div class="login-card">
+    <div class="login-logo">EB</div>
+    <div class="login-title">El Burgués</div>
+    <div class="login-sub">ERP Financiero — Víctor Larco, Trujillo</div>
+    <div class="login-group">
+      <label>Usuario</label>
+      <input type="text" id="loginUser" placeholder="usuario@elburgues.pe" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <div class="login-group">
+      <label>Contraseña</label>
+      <input type="password" id="loginPass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()">
+    </div>
+    <button class="login-btn" onclick="doLogin()">Ingresar al sistema</button>
+    <div class="login-error" id="loginErr">Usuario o contraseña incorrectos</div>
+    <div class="login-users">
+      <p>Accesos de prueba — clic para autocompletar:</p>
+      <span class="user-chip" onclick="fillLogin('admin@elburgues.pe','admin123')">Admin</span>
+      <span class="user-chip" onclick="fillLogin('contador@elburgues.pe','cont456')">Contador</span>
+      <span class="user-chip" onclick="fillLogin('cajero@elburgues.pe','caja789')">Cajero</span>
+      <span class="user-chip" onclick="fillLogin('socio@elburgues.pe','socio321')">Socio</span>
+    </div>
+  </div>
+</div>
+
+<!-- ═══════════════ APP ═══════════════ -->
+<div id="appScreen">
+<div class="app">
+
+<nav class="sidebar">
+  <div class="sidebar-brand">
+    <div class="brand-logo">EB</div>
+    <div class="brand-name">El Burgués</div>
+    <div class="brand-sub">ERP Financiero v2.0</div>
+  </div>
+  <div class="nav" id="sideNav"></div>
+  <div class="sidebar-foot">
+    <div class="user-info">
+      <div class="user-av" id="userAv">AD</div>
+      <div><div class="user-name" id="userName">Admin</div><div class="user-role" id="userRole">Administrador</div></div>
+      <button class="logout-btn" onclick="doLogout()" title="Salir">×</button>
+    </div>
+  </div>
+</nav>
+
+<div class="main">
+  <div class="topbar">
+    <span class="topbar-title" id="topbarTitle">Dashboard</span>
+    <div class="topbar-right">
+      <span class="badge-sm">MYPE Tributario</span>
+      <span style="font-size:11px;color:var(--txt2)">UIT 2026: S/ 5,500</span>
+    </div>
+  </div>
+  <div class="content">
+
+    <!-- DASHBOARD -->
+    <div class="page active" id="page-dashboard">
+      <div class="kpi-grid">
+        <div class="kpi"><div class="kpi-lbl">Total activos</div><div class="kpi-val">S/ 113,944</div><div class="kpi-sub">Inversión total</div></div>
+        <div class="kpi"><div class="kpi-lbl">Ventas del mes</div><div class="kpi-val g">S/ 38,475</div><div class="kpi-sub">2,565 órdenes</div></div>
+        <div class="kpi"><div class="kpi-lbl">Ticket promedio</div><div class="kpi-val">S/ 15.00</div><div class="kpi-sub">Objetivo S/13–20</div></div>
+        <div class="kpi"><div class="kpi-lbl">Margen neto</div><div class="kpi-val g">22.4%</div><div class="kpi-sub">Utilidad S/ 8,618</div></div>
+        <div class="kpi"><div class="kpi-lbl">IGV por pagar</div><div class="kpi-val r">S/ 4,116</div><div class="kpi-sub">PDT 621</div></div>
+        <div class="kpi"><div class="kpi-lbl">Ratio liquidez</div><div class="kpi-val g">1.42</div><div class="kpi-sub">Saludable (&gt;1.0)</div></div>
+        <div class="kpi"><div class="kpi-lbl">EBITDA mensual</div><div class="kpi-val g">S/ 11,025</div><div class="kpi-sub">+Dep. S/ 1,622</div></div>
+        <div class="kpi"><div class="kpi-lbl">ROI acumulado</div><div class="kpi-val">7.6%</div><div class="kpi-sub">Mes 1</div></div>
+      </div>
+      <div class="g2">
+        <div class="card"><div class="card-title">Ventas mensuales (S/)</div><div class="chart-wrap"><canvas id="cVentas"></canvas></div></div>
+        <div class="card"><div class="card-title">Distribución inversión</div><div class="chart-wrap"><canvas id="cInversion"></canvas></div></div>
+      </div>
+      <div class="g2">
+        <div class="card"><div class="card-title">Top productos por ingresos</div><div class="chart-wrap" style="height:170px"><canvas id="cTop"></canvas></div></div>
+        <div class="card"><div class="card-title">Flujo de caja — 6 meses</div><div class="chart-wrap"><canvas id="cFlujo"></canvas></div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Últimas ventas</div>
+        <table><thead><tr><th>#</th><th>Hora</th><th>Producto</th><th>Comprobante</th><th>Total</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td>0042</td><td>20:34</td><td>Smash Burger Doble x2</td><td>B001-0042</td><td>S/ 40.00</td><td><span class="badge bv">Emitido</span></td></tr>
+          <tr><td>0041</td><td>20:18</td><td>H. Carne Clásica + Salchipapa</td><td>B001-0041</td><td>S/ 23.00</td><td><span class="badge bv">Emitido</span></td></tr>
+          <tr><td>0040</td><td>19:55</td><td>Combo Pollo Crispy x2</td><td>F001-0012</td><td>S/ 36.00</td><td><span class="badge bv">Emitido</span></td></tr>
+          <tr><td>0039</td><td>19:42</td><td>H. Pollo Clásica x3</td><td>B001-0039</td><td>S/ 39.00</td><td><span class="badge bv">Emitido</span></td></tr>
+          <tr><td>0038</td><td>19:20</td><td>Salchipapa Especial + Bebida</td><td>B001-0038</td><td>S/ 16.00</td><td><span class="badge ba">CDR pendiente</span></td></tr>
+        </tbody></table>
+      </div>
+    </div>
+
+    <!-- CATÁLOGO -->
+    <div class="page" id="page-catalogo">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+        <div>
+          <div style="font-size:15px;font-weight:500" id="catCount">9 productos</div>
+          <div style="font-size:12px;color:var(--txt2)">Gestiona precios, costos e imágenes</div>
+        </div>
+        <button class="btn-p" onclick="openNewProd()">+ Nuevo producto</button>
+      </div>
+      <div class="cat-toolbar">
+        <input type="text" id="catSearch" placeholder="Buscar producto..." oninput="filterCat()">
+        <button class="cat-filter-btn sel" data-cat="Todos" onclick="setCatFilter(this)">Todos</button>
+        <button class="cat-filter-btn" data-cat="Hamburguesas" onclick="setCatFilter(this)">Hamburguesas</button>
+        <button class="cat-filter-btn" data-cat="Salchipapas" onclick="setCatFilter(this)">Salchipapas</button>
+        <button class="cat-filter-btn" data-cat="Bebidas" onclick="setCatFilter(this)">Bebidas</button>
+        <button class="cat-filter-btn" data-cat="Acompañamientos" onclick="setCatFilter(this)">Acompañamientos</button>
+      </div>
+      <div class="cat-grid" id="catGrid"></div>
+    </div>
+
+    <!-- INVERSIÓN -->
+    <div class="page" id="page-inversion">
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+        <div class="kpi"><div class="kpi-lbl">Tangibles</div><div class="kpi-val">S/ 75,424</div><div class="kpi-sub">PCGE 33/35/36</div></div>
+        <div class="kpi"><div class="kpi-lbl">Intangibles</div><div class="kpi-val">S/ 8,640</div><div class="kpi-sub">PCGE 34</div></div>
+        <div class="kpi"><div class="kpi-lbl">Capital trabajo</div><div class="kpi-val">S/ 29,880</div><div class="kpi-sub">Primer mes</div></div>
+        <div class="kpi"><div class="kpi-lbl">Dep. mensual</div><div class="kpi-val r">S/ 1,622</div><div class="kpi-sub">Tasas SUNAT</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Activos tangibles — PCGE 33/35/36</div>
+        <table><thead><tr><th>PCGE</th><th>Activo</th><th>Área</th><th>Costo</th><th>Vida útil</th><th>Dep./mes</th><th>VNL actual</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td>333</td><td>Plancha a gas cromada 90cm</td><td>Cocina</td><td>S/ 3,450</td><td>10 años</td><td>S/ 28.75</td><td>S/ 3,335</td><td><span class="badge bv">Activo</span></td></tr>
+          <tr><td>333</td><td>Freidora industrial 2 tinas 25L</td><td>Cocina</td><td>S/ 4,800</td><td>10 años</td><td>S/ 40.00</td><td>S/ 4,640</td><td><span class="badge bv">Activo</span></td></tr>
+          <tr><td>333</td><td>Campana extractora AISI 304</td><td>Cocina</td><td>S/ 3,200</td><td>10 años</td><td>S/ 26.67</td><td>S/ 3,093</td><td><span class="badge bv">Activo</span></td></tr>
+          <tr><td>333</td><td>Conservador vertical 2 puertas</td><td>Cocina</td><td>S/ 7,200</td><td>10 años</td><td>S/ 60.00</td><td>S/ 6,960</td><td><span class="badge bv">Activo</span></td></tr>
+          <tr><td>335</td><td>Juego mesas industriales x10</td><td>Salón</td><td>S/ 6,800</td><td>10 años</td><td>S/ 56.67</td><td>S/ 6,573</td><td><span class="badge bv">Activo</span></td></tr>
+          <tr><td>335</td><td>Sillas metálicas x40</td><td>Salón</td><td>S/ 1,920</td><td>10 años</td><td>S/ 16.00</td><td>S/ 1,856</td><td><span class="badge bv">Activo</span></td></tr>
+          <tr><td>336</td><td>Smart TV 43" menú board x2</td><td>Ventas</td><td>S/ 2,300</td><td>5 años</td><td>S/ 38.33</td><td>S/ 2,147</td><td><span class="badge bv">Activo</span></td></tr>
+          <tr><td>336</td><td>Sistema POS all-in-one táctil</td><td>Ventas</td><td>S/ 2,250</td><td>5 años</td><td>S/ 37.50</td><td>S/ 2,100</td><td><span class="badge bv">Activo</span></td></tr>
+          <tr><td>336</td><td>Computadora administrativa</td><td>Oficina</td><td>S/ 1,950</td><td>4 años</td><td>S/ 40.63</td><td>S/ 1,787</td><td><span class="badge bv">Activo</span></td></tr>
+          <tr><td>331</td><td>Letrero fachada LED relieve</td><td>Fachada</td><td>S/ 3,800</td><td>5 años</td><td>S/ 63.33</td><td>S/ 3,547</td><td><span class="badge bv">Activo</span></td></tr>
+          <tr><td>331</td><td>Remodelación e interiorismo</td><td>General</td><td>S/ 19,454</td><td>33 años</td><td>S/ 49.22</td><td>S/ 19,257</td><td><span class="badge bv">Activo</span></td></tr>
+        </tbody></table>
+      </div>
+    </div>
+
+    <!-- FINANCIAMIENTO -->
+    <div class="page" id="page-financiamiento">
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+        <div class="kpi"><div class="kpi-lbl">Capital propio 70%</div><div class="kpi-val g">S/ 79,761</div></div>
+        <div class="kpi"><div class="kpi-lbl">Financiamiento externo 30%</div><div class="kpi-val r">S/ 34,183</div></div>
+        <div class="kpi"><div class="kpi-lbl">Cuota mensual</div><div class="kpi-val" id="simCuota">S/ 779</div></div>
+        <div class="kpi"><div class="kpi-lbl">Total intereses</div><div class="kpi-val r" id="simIntereses">—</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Simulador de amortización</div>
+        <div class="form-row">
+          <div class="form-g"><label>Monto (S/)</label><input type="number" id="sMonto" value="34183" oninput="calcAmort()"></div>
+          <div class="form-g"><label>TEA (%)</label><input type="number" id="sTea" value="18.5" step="0.1" oninput="calcAmort()"></div>
+          <div class="form-g"><label>Plazo (meses)</label><input type="number" id="sPlazo" value="60" oninput="calcAmort()"></div>
+          <div class="form-g"><label>Método</label>
+            <select id="sMetodo" onchange="calcAmort()">
+              <option value="francesa">Francesa (cuota fija)</option>
+              <option value="alemana">Alemana (capital fijo)</option>
+              <option value="americana">Americana (bullet)</option>
+            </select>
+          </div>
+        </div>
+        <div style="overflow-x:auto;max-height:300px;overflow-y:auto">
+          <div class="sch-head"><span>#</span><span>Fecha</span><span>Saldo ini.</span><span>Amort.</span><span>Interés</span><span>ITF</span><span>Cuota total</span></div>
+          <div id="schedBody"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ESTADOS FINANCIEROS -->
+    <div class="page" id="page-eeff">
+      <div class="bal-ok">
+        ✓ Balance cuadrado: ACTIVO S/ 113,944 = PASIVO S/ 34,183 + PATRIMONIO S/ 79,761
+      </div>
+      <div class="g3">
+        <div class="card">
+          <div class="card-title">Estado de situación financiera</div>
+          <table style="font-size:12px">
+            <tr><td style="color:var(--txt2);font-size:11px">ACTIVO CORRIENTE</td><td></td></tr>
+            <tr><td style="padding-left:10px">Caja y bancos</td><td style="text-align:right">29,880</td></tr>
+            <tr><td style="padding-left:10px">Inventario insumos</td><td style="text-align:right">14,850</td></tr>
+            <tr><td style="padding-left:10px;font-weight:500">Total AC</td><td style="text-align:right;font-weight:500">44,730</td></tr>
+            <tr><td style="color:var(--txt2);font-size:11px;padding-top:8px">ACTIVO NO CORRIENTE</td><td></td></tr>
+            <tr><td style="padding-left:10px">IME (bruto)</td><td style="text-align:right">75,424</td></tr>
+            <tr><td style="padding-left:10px">(-) Dep. acumulada</td><td style="text-align:right;color:var(--rt)">(1,622)</td></tr>
+            <tr><td style="padding-left:10px">Intangibles neto</td><td style="text-align:right">7,990</td></tr>
+            <tr><td style="padding-left:10px;font-weight:500">Total ANC</td><td style="text-align:right;font-weight:500">81,792</td></tr>
+            <tr style="border-top:0.5px solid var(--bdr)"><td style="font-weight:500;color:var(--r);padding-top:6px">TOTAL ACTIVO</td><td style="text-align:right;font-weight:500;color:var(--r)">113,944</td></tr>
+            <tr><td style="color:var(--txt2);font-size:11px;padding-top:10px">PASIVO CORRIENTE</td><td></td></tr>
+            <tr><td style="padding-left:10px">Tributos por pagar</td><td style="text-align:right">4,116</td></tr>
+            <tr><td style="padding-left:10px">Oblig. fin. CP</td><td style="text-align:right">9,348</td></tr>
+            <tr><td style="padding-left:10px;font-weight:500">Total PC</td><td style="text-align:right;font-weight:500">13,464</td></tr>
+            <tr><td style="padding-left:10px;padding-top:6px">Préstamo LP</td><td style="text-align:right">20,719</td></tr>
+            <tr style="border-top:0.5px solid var(--bdr)"><td style="font-weight:500;color:var(--r);padding-top:6px">TOTAL PASIVO</td><td style="text-align:right;font-weight:500;color:var(--r)">34,183</td></tr>
+            <tr><td style="color:var(--txt2);font-size:11px;padding-top:10px">PATRIMONIO</td><td></td></tr>
+            <tr><td style="padding-left:10px">Capital social</td><td style="text-align:right">79,761</td></tr>
+            <tr><td style="padding-left:10px">Resultado ejercicio</td><td style="text-align:right">0</td></tr>
+            <tr style="border-top:0.5px solid var(--bdr)"><td style="font-weight:500;color:var(--g);padding-top:6px">TOTAL PAT.</td><td style="text-align:right;font-weight:500;color:var(--g)">79,761</td></tr>
+            <tr style="background:var(--gb)"><td style="font-weight:500;padding:5px">P + PAT</td><td style="text-align:right;font-weight:500;color:var(--g)">= 113,944 ✓</td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">Estado de resultados — mes 1</div>
+          <table style="font-size:12px">
+            <tr><td>Ventas netas (excl. IGV)</td><td style="text-align:right">38,475</td></tr>
+            <tr><td style="color:var(--rt)">(-) Costo de ventas</td><td style="text-align:right;color:var(--rt)">(14,850)</td></tr>
+            <tr style="font-weight:500;background:var(--bg)"><td>Utilidad bruta</td><td style="text-align:right">23,625</td></tr>
+            <tr><td style="font-size:11px;color:var(--txt2)">Margen bruto</td><td style="text-align:right;font-size:11px;color:var(--g)">61.4%</td></tr>
+            <tr><td style="color:var(--rt);padding-top:6px">(-) Planilla</td><td style="text-align:right;color:var(--rt)">(6,100)</td></tr>
+            <tr><td style="color:var(--rt)">(-) Alquiler</td><td style="text-align:right;color:var(--rt)">(4,500)</td></tr>
+            <tr><td style="color:var(--rt)">(-) Servicios</td><td style="text-align:right;color:var(--rt)">(1,200)</td></tr>
+            <tr><td style="color:var(--rt)">(-) Marketing</td><td style="text-align:right;color:var(--rt)">(800)</td></tr>
+            <tr><td style="color:var(--rt)">(-) Depreciación</td><td style="text-align:right;color:var(--rt)">(1,622)</td></tr>
+            <tr style="font-weight:500;background:var(--bg)"><td>EBIT</td><td style="text-align:right">9,403</td></tr>
+            <tr><td style="color:var(--rt);padding-top:6px">(-) Gastos financieros</td><td style="text-align:right;color:var(--rt)">(527)</td></tr>
+            <tr style="font-weight:500;background:var(--bg)"><td>UAI</td><td style="text-align:right">8,876</td></tr>
+            <tr><td style="color:var(--rt)">(-) IR 10% MYPE</td><td style="text-align:right;color:var(--rt)">(258)</td></tr>
+            <tr style="font-weight:500;background:var(--gb)"><td style="color:var(--g)">Utilidad neta</td><td style="text-align:right;color:var(--g)">8,618</td></tr>
+            <tr><td style="font-size:11px;color:var(--txt2)">Margen neto</td><td style="text-align:right;font-size:11px;color:var(--g)">22.4%</td></tr>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-title">Flujo de caja — 6 meses</div>
+          <table style="font-size:12px">
+            <thead><tr><th>Mes</th><th>Ingresos</th><th>Egresos</th><th>Flujo neto</th><th>Acum.</th></tr></thead>
+            <tbody>
+              <tr><td>1</td><td>38,475</td><td>29,857</td><td style="color:var(--g)">+8,618</td><td style="color:var(--g)">8,618</td></tr>
+              <tr><td>2</td><td>40,500</td><td>29,857</td><td style="color:var(--g)">+10,643</td><td style="color:var(--g)">19,261</td></tr>
+              <tr><td>3</td><td>43,200</td><td>30,200</td><td style="color:var(--g)">+13,000</td><td style="color:var(--g)">32,261</td></tr>
+              <tr><td>4</td><td>45,000</td><td>30,200</td><td style="color:var(--g)">+14,800</td><td style="color:var(--g)">47,061</td></tr>
+              <tr><td>5</td><td>46,800</td><td>30,500</td><td style="color:var(--g)">+16,300</td><td style="color:var(--g)">63,361</td></tr>
+              <tr><td>6</td><td>50,400</td><td>30,500</td><td style="color:var(--g)">+19,900</td><td style="color:var(--g)">83,261</td></tr>
+            </tbody>
+          </table>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px;padding-top:12px;border-top:0.5px solid var(--bdr);font-size:12px">
+            <div><span style="color:var(--txt2)">Punto equilibrio</span><br><strong>S/ 24,222/mes</strong></div>
+            <div><span style="color:var(--txt2)">PRI</span><br><strong>13.2 meses</strong></div>
+            <div><span style="color:var(--txt2)">VAN (12%)</span><br><strong style="color:var(--g)">S/ 48,320</strong></div>
+            <div><span style="color:var(--txt2)">TIR</span><br><strong style="color:var(--g)">34.8% anual</strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- TRIBUTACIÓN -->
+    <div class="page" id="page-tributacion">
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+        <div class="kpi"><div class="kpi-lbl">Régimen</div><div class="kpi-val r" style="font-size:13px">MYPE Tributario</div></div>
+        <div class="kpi"><div class="kpi-lbl">IGV débito</div><div class="kpi-val">S/ 6,916</div></div>
+        <div class="kpi"><div class="kpi-lbl">IGV crédito</div><div class="kpi-val g">S/ 2,800</div></div>
+        <div class="kpi"><div class="kpi-lbl">IGV a pagar</div><div class="kpi-val r">S/ 4,116</div></div>
+      </div>
+      <div class="g2">
+        <div class="card">
+          <div class="card-title">Calendario SUNAT</div>
+          <div style="background:#FAEEDA;border:0.5px solid #FAC775;border-radius:7px;padding:10px 12px;margin-bottom:12px;font-size:12px;color:#633806">
+            <strong>Próximo: PDT 621 — 15 Jul 2026</strong><br>IGV + Renta mensual: S/ 4,501
+          </div>
+          <table style="font-size:12px"><thead><tr><th>Declaración</th><th>Período</th><th>Vence</th><th>Monto</th><th>Estado</th></tr></thead>
+          <tbody>
+            <tr><td>PDT 621</td><td>Jun 2026</td><td>15 Jul</td><td>S/ 4,501</td><td><span class="badge ba">Pendiente</span></td></tr>
+            <tr><td>PDT 601</td><td>Jun 2026</td><td>20 Jul</td><td>S/ 6,100</td><td><span class="badge ba">Pendiente</span></td></tr>
+            <tr><td>PDT 621</td><td>May 2026</td><td>15 Jun</td><td>S/ 4,180</td><td><span class="badge bv">Declarado</span></td></tr>
+            <tr><td>PDT 601</td><td>May 2026</td><td>20 Jun</td><td>S/ 6,100</td><td><span class="badge bv">Declarado</span></td></tr>
+          </tbody></table>
+        </div>
+        <div class="card">
+          <div class="card-title">Comparativo de regímenes</div>
+          <table style="font-size:12px"><thead><tr><th>Régimen</th><th>Cálculo</th><th>Pago est.</th><th>Aplica</th></tr></thead>
+          <tbody>
+            <tr><td>RUS Cat.1</td><td>Cuota fija</td><td>S/ 20</td><td><span class="badge br">No</span></td></tr>
+            <tr><td>RER</td><td>1.5% ingresos</td><td>S/ 577</td><td><span class="badge ba">Posible</span></td></tr>
+            <tr><td><strong>MYPE Trib.</strong></td><td>1% a cta + 10%</td><td><strong>S/ 385</strong></td><td><span class="badge bv">Activo ✓</span></td></tr>
+            <tr><td>General</td><td>29.5% renta neta</td><td>S/ 577</td><td><span class="badge br">No conv.</span></td></tr>
+          </tbody></table>
+        </div>
+      </div>
+    </div>
+
+    <!-- POS -->
+    <div class="page" id="page-pos">
+      <div class="g2">
+        <div class="card"><div class="card-title">Productos</div><div class="pos-grid" id="posGrid"></div></div>
+        <div class="card">
+          <div class="card-title">Orden actual</div>
+          <div id="orderList" style="min-height:140px"><p style="color:var(--txt2);font-size:12px;text-align:center;padding:20px">Agrega productos</p></div>
+          <div id="orderSummary"></div>
+          <div style="display:flex;gap:8px;margin-top:10px">
+            <button class="btn-p" style="flex:1" onclick="checkout()">Cobrar y emitir boleta</button>
+            <button class="btn-s" onclick="clearOrder()">Limpiar</button>
+          </div>
+          <div id="checkMsg" style="margin-top:7px;font-size:12px"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- INVENTARIO -->
+    <div class="page" id="page-inventario">
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+        <div class="kpi"><div class="kpi-lbl">Valor total stock</div><div class="kpi-val">S/ 14,850</div></div>
+        <div class="kpi"><div class="kpi-lbl">Ítems activos</div><div class="kpi-val">8</div></div>
+        <div class="kpi"><div class="kpi-lbl">Alertas reposición</div><div class="kpi-val r">2</div></div>
+        <div class="kpi"><div class="kpi-lbl">Método valuación</div><div class="kpi-val" style="font-size:13px">CPP</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Kardex de inventario</div>
+        <table><thead><tr><th>Insumo</th><th>Unid.</th><th>Stock</th><th>Mínimo</th><th>Costo unit.</th><th>Valor total</th><th>Proveedor</th><th>Estado</th></tr></thead>
+        <tbody>
+          <tr><td>Carne molida premium</td><td>kg</td><td>45</td><td>10</td><td>S/ 28.00</td><td>S/ 1,260</td><td>Makro</td><td><span class="badge bv">OK</span></td></tr>
+          <tr><td>Pechuga de pollo</td><td>kg</td><td>30</td><td>10</td><td>S/ 14.00</td><td>S/ 420</td><td>Makro</td><td><span class="badge bv">OK</span></td></tr>
+          <tr><td>Papas prefritas</td><td>kg</td><td>60</td><td>20</td><td>S/ 7.50</td><td>S/ 450</td><td>Makro</td><td><span class="badge bv">OK</span></td></tr>
+          <tr><td>Pan de hamburguesa</td><td>unid.</td><td>200</td><td>50</td><td>S/ 1.20</td><td>S/ 240</td><td>Panadería local</td><td><span class="badge bv">OK</span></td></tr>
+          <tr><td>Bolsas kraft con logo</td><td>unid.</td><td>180</td><td>100</td><td>S/ 0.90</td><td>S/ 162</td><td>Imprenta Trujillo</td><td><span class="badge bv">OK</span></td></tr>
+          <tr><td>Salsas variadas (set)</td><td>litro</td><td>12</td><td>15</td><td>S/ 18.00</td><td>S/ 216</td><td>Makro</td><td><span class="badge br">Reponer</span></td></tr>
+          <tr><td>Bebidas gaseosas</td><td>unid.</td><td>48</td><td>50</td><td>S/ 1.50</td><td>S/ 72</td><td>Arca Continental</td><td><span class="badge br">Reponer</span></td></tr>
+          <tr><td>Aceite vegetal</td><td>litro</td><td>20</td><td>5</td><td>S/ 8.50</td><td>S/ 170</td><td>Makro</td><td><span class="badge bv">OK</span></td></tr>
+        </tbody></table>
+      </div>
+    </div>
+
+    <!-- FACTURACIÓN -->
+    <div class="page" id="page-facturacion">
+      <div class="kpi-grid" style="grid-template-columns:repeat(4,1fr)">
+        <div class="kpi"><div class="kpi-lbl">Boletas emitidas</div><div class="kpi-val g">2,541</div><div class="kpi-sub">Serie B001</div></div>
+        <div class="kpi"><div class="kpi-lbl">Facturas emitidas</div><div class="kpi-val g">24</div><div class="kpi-sub">Serie F001</div></div>
+        <div class="kpi"><div class="kpi-lbl">CDR pendientes</div><div class="kpi-val r">3</div></div>
+        <div class="kpi"><div class="kpi-lbl">Anuladas</div><div class="kpi-val">1</div><div class="kpi-sub">Nota crédito</div></div>
+      </div>
+      <div class="card">
+        <div class="card-title">Comprobantes electrónicos</div>
+        <table><thead><tr><th>Serie-N°</th><th>Tipo</th><th>Cliente</th><th>Fecha</th><th>Base imponible</th><th>IGV 18%</th><th>Total</th><th>CDR</th></tr></thead>
+        <tbody>
+          <tr><td>B001-2565</td><td>Boleta</td><td>Consumidor final</td><td>08/06/26 20:34</td><td>S/ 33.90</td><td>S/ 6.10</td><td>S/ 40.00</td><td><span class="badge bv">Aceptado</span></td></tr>
+          <tr><td>B001-2564</td><td>Boleta</td><td>Consumidor final</td><td>08/06/26 20:18</td><td>S/ 19.49</td><td>S/ 3.51</td><td>S/ 23.00</td><td><span class="badge bv">Aceptado</span></td></tr>
+          <tr><td>F001-0024</td><td>Factura</td><td>Corp. XYZ SAC</td><td>08/06/26 20:00</td><td>S/ 30.51</td><td>S/ 5.49</td><td>S/ 36.00</td><td><span class="badge bv">Aceptado</span></td></tr>
+          <tr><td>B001-2563</td><td>Boleta</td><td>Consumidor final</td><td>08/06/26 19:55</td><td>S/ 33.05</td><td>S/ 5.95</td><td>S/ 39.00</td><td><span class="badge bv">Aceptado</span></td></tr>
+          <tr><td>B001-2562</td><td>Boleta</td><td>Consumidor final</td><td>08/06/26 19:42</td><td>S/ 13.56</td><td>S/ 2.44</td><td>S/ 16.00</td><td><span class="badge ba">Pendiente</span></td></tr>
+        </tbody></table>
+      </div>
+    </div>
+
+  </div>
+</div>
+</div>
+</div>
+
+<!-- MODAL PRODUCTO -->
+<div class="modal-bg" id="prodModal">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle">Nuevo producto</h3>
+      <button class="modal-close" onclick="closeModal()">×</button>
+    </div>
+    <div class="form-row">
+      <div class="form-g"><label>Nombre del producto *</label><input type="text" id="pNombre" placeholder="Ej: Hamburguesa BBQ"></div>
+      <div class="form-g"><label>Categoría *</label>
+        <select id="pCat">
+          <option>Hamburguesas</option><option>Salchipapas</option><option>Bebidas</option><option>Acompañamientos</option><option>Combos</option>
+        </select>
+      </div>
+    </div>
+    <div class="form-row">
+      <div class="form-g"><label>Precio de venta (S/) *</label><input type="number" id="pPrecio" placeholder="0.00" step="0.5"></div>
+      <div class="form-g"><label>Costo de producción (S/)</label><input type="number" id="pCosto" placeholder="0.00" step="0.1"></div>
+    </div>
+    <div class="form-row">
+      <div class="form-g"><label>SKU</label><input type="text" id="pSku" placeholder="EB-001"></div>
+      <div class="form-g"><label>Stock disponible</label><input type="number" id="pStock" placeholder="0"></div>
+    </div>
+    <div class="form-g" style="margin-bottom:10px"><label>Descripción</label><textarea id="pDesc" placeholder="Descripción del producto, ingredientes, etc."></textarea></div>
+    <div class="form-row">
+      <div class="form-g"><label>Emoji representativo</label><input type="text" id="pEmoji" placeholder="🍔"></div>
+      <div class="form-g"><label>Estado</label>
+        <select id="pEstado"><option value="activo">Activo</option><option value="inactivo">Inactivo</option></select>
+      </div>
+    </div>
+    <div id="modalMargin" style="font-size:12px;color:var(--g);margin-top:4px"></div>
+    <div class="modal-foot">
+      <button class="btn-s" onclick="closeModal()">Cancelar</button>
+      <button class="btn-p" onclick="saveProd()">Guardar producto</button>
+    </div>
+  </div>
+</div>
+
+<script>
+const USERS = {
+  'admin@elburgues.pe':   {pass:'admin123', name:'Administrador', role:'Admin', initials:'AD', perms:['dashboard','catalogo','inversion','financiamiento','eeff','tributacion','pos','inventario','facturacion']},
+  'contador@elburgues.pe':{pass:'cont456',  name:'Contador',      role:'Contador', initials:'CO', perms:['dashboard','inversion','financiamiento','eeff','tributacion','facturacion']},
+  'cajero@elburgues.pe':  {pass:'caja789',  name:'Cajero',        role:'Cajero', initials:'CA', perms:['dashboard','catalogo','pos','inventario','facturacion']},
+  'socio@elburgues.pe':   {pass:'socio321', name:'Socio',         role:'Socio', initials:'SO', perms:['dashboard','eeff','tributacion']},
+};
+
+const NAV_ITEMS = [
+  {id:'dashboard', label:'Dashboard', sec:'Principal', icon:'M3 3h7v7H3zm11 0h7v7h-7zM3 14h7v7H3zm11 3h2m0 4h2m3-6v7'},
+  {id:'catalogo',  label:'Catálogo',  sec:'Operaciones', icon:'M4 6h16M4 10h16M4 14h16M4 18h16'},
+  {id:'pos',       label:'Punto de venta', sec:null, icon:'M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18'},
+  {id:'inventario',label:'Inventario',sec:null, icon:'M20 7H4a2 2 0 00-2 2v6a2 2 0 002 2h16a2 2 0 002-2V9a2 2 0 00-2-2z'},
+  {id:'inversion', label:'Inversión inicial', sec:'Finanzas', icon:'M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5'},
+  {id:'financiamiento',label:'Financiamiento',sec:null, icon:'M3 3v18h18M7 16l4-4 4 4 5-5'},
+  {id:'eeff',      label:'Estados financieros', sec:null, icon:'M9 17H7A5 5 0 017 7h2m6 0h2a5 5 0 110 10h-2M8 12h8'},
+  {id:'tributacion',label:'Tributación SUNAT', sec:null, icon:'M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z'},
+  {id:'facturacion',label:'Facturación', sec:'Sistema', icon:'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'},
+];
+
+let currentUser = null;
+
+function fillLogin(u,p){ document.getElementById('loginUser').value=u; document.getElementById('loginPass').value=p; }
+function doLogin(){
+  const u=document.getElementById('loginUser').value.trim();
+  const p=document.getElementById('loginPass').value;
+  const usr=USERS[u];
+  if(usr && usr.pass===p){
+    currentUser=u;
+    document.getElementById('loginErr').style.display='none';
+    document.getElementById('loginScreen').style.display='none';
+    document.getElementById('appScreen').style.display='block';
+    document.getElementById('userAv').textContent=usr.initials;
+    document.getElementById('userName').textContent=usr.name;
+    document.getElementById('userRole').textContent=usr.role;
+    buildNav(usr.perms);
+    initCharts();
+    calcAmort();
+    buildPOS();
+    buildCatalog();
+    showPage(usr.perms[0]||'dashboard');
+  } else {
+    document.getElementById('loginErr').style.display='block';
+  }
+}
+function doLogout(){
+  currentUser=null;
+  document.getElementById('appScreen').style.display='none';
+  document.getElementById('loginScreen').style.display='flex';
+  document.getElementById('loginUser').value='';
+  document.getElementById('loginPass').value='';
+}
+
+function buildNav(perms){
+  const nav=document.getElementById('sideNav');
+  let lastSec='';
+  nav.innerHTML='';
+  NAV_ITEMS.forEach(item=>{
+    if(!perms.includes(item.id)) return;
+    if(item.sec && item.sec!==lastSec){
+      const s=document.createElement('div'); s.className='nav-sec'; s.textContent=item.sec; nav.appendChild(s);
+      lastSec=item.sec;
+    }
+    const d=document.createElement('div'); d.className='nav-item'; d.dataset.page=item.id;
+    d.innerHTML=`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="${item.icon}"/></svg>${item.label}`;
+    d.onclick=()=>showPage(item.id);
+    nav.appendChild(d);
+  });
+}
+
+function showPage(id){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  const pg=document.getElementById('page-'+id);
+  if(pg) pg.classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>{ if(n.dataset.page===id) n.classList.add('active'); });
+  const labels={'dashboard':'Dashboard','catalogo':'Catálogo de productos','pos':'Punto de venta','inventario':'Inventario','inversion':'Inversión inicial','financiamiento':'Financiamiento','eeff':'Estados financieros','tributacion':'Tributación SUNAT','facturacion':'Facturación electrónica'};
+  document.getElementById('topbarTitle').textContent=labels[id]||id;
+}
+
+/* ── CATALOGUE ── */
+let products=[
+  {id:1,name:'Hamburguesa Carne Clásica',cat:'Hamburguesas',price:14,cost:5.5,sku:'EB-HC-01',stock:150,desc:'Hamburguesa de carne 150g con queso, lechuga, tomate y salsa especial de la casa.',emoji:'🍔',estado:'activo'},
+  {id:2,name:'Hamburguesa Carne Premium',cat:'Hamburguesas',price:18,cost:7,sku:'EB-HC-02',stock:120,desc:'Doble carne 200g, cheddar ahumado, tocino crujiente y salsa BBQ artesanal.',emoji:'🍔',estado:'activo'},
+  {id:3,name:'Hamburguesa Pollo Clásica',cat:'Hamburguesas',price:13,cost:5,sku:'EB-HP-01',stock:130,desc:'Pechuga de pollo a la plancha 150g, mayonesa, ensalada y tomate.',emoji:'🍗',estado:'activo'},
+  {id:4,name:'Hamburguesa Pollo Crispy',cat:'Hamburguesas',price:15,cost:5.8,sku:'EB-HP-02',stock:110,desc:'Pollo apanado crujiente, salsa honey-mustard, pepinillos y cebolla caramelizada.',emoji:'🍗',estado:'activo'},
+  {id:5,name:'Smash Burger Doble',cat:'Hamburguesas',price:20,cost:8.5,sku:'EB-SB-01',stock:80,desc:'Dos patties smash prensados, queso americano fundido y salsa secreta El Burgués.',emoji:'🔥',estado:'activo'},
+  {id:6,name:'Salchipapa Clásica',cat:'Salchipapas',price:9,cost:2.8,sku:'EB-SP-01',stock:200,desc:'Papas fritas doradas con salchicha Frankfurt y salsas a elegir.',emoji:'🍟',estado:'activo'},
+  {id:7,name:'Salchipapa Especial',cat:'Salchipapas',price:12,cost:3.5,sku:'EB-SP-02',stock:180,desc:'Papas con chorizo, queso gratinado, crema de ají amarillo y ketchup.',emoji:'🍟',estado:'activo'},
+  {id:8,name:'Bebida gaseosa 500ml',cat:'Bebidas',price:4,cost:1.5,sku:'EB-BG-01',stock:200,desc:'Inca Kola, Coca-Cola, Sprite o Guaraná a elección.',emoji:'🥤',estado:'activo'},
+  {id:9,name:'Acomp. salsas x3',cat:'Acompañamientos',price:3,cost:0.8,sku:'EB-AC-01',stock:300,desc:'Trío de salsas artesanales: ají amarillo, criolla y BBQ.',emoji:'🫙',estado:'activo'},
+];
+let nextId=10;
+let catFilter='Todos';
+let editingId=null;
+
+function buildCatalog(){
+  const search=document.getElementById('catSearch').value.toLowerCase();
+  const filtered=products.filter(p=>{
+    const matchCat=catFilter==='Todos'||p.cat===catFilter;
+    const matchSearch=!search||p.name.toLowerCase().includes(search)||p.cat.toLowerCase().includes(search)||p.sku.toLowerCase().includes(search);
+    return matchCat&&matchSearch;
+  });
+  document.getElementById('catCount').textContent=filtered.length+' producto'+(filtered.length!==1?'s':'');
+  const grid=document.getElementById('catGrid');
+  if(filtered.length===0){grid.innerHTML='<p style="color:var(--txt2);grid-column:1/-1;padding:20px;text-align:center">Sin productos</p>';return;}
+  grid.innerHTML=filtered.map(p=>{
+    const margin=p.cost?((p.price-p.cost)/p.price*100).toFixed(0)+'%':'—';
+    const stockColor=p.stock<=20?'color:var(--rt)':p.stock<=50?'color:#633806':'color:var(--g)';
+    return `<div class="prod-card">
+      <div class="prod-img">${p.emoji}</div>
+      <div class="prod-body">
+        <div class="prod-name" title="${p.name}">${p.name}</div>
+        <div class="prod-cat">${p.cat} · ${p.sku}</div>
+        <div class="prod-price">S/ ${p.price.toFixed(2)}</div>
+        <div class="prod-cost">Costo: S/ ${p.cost.toFixed(2)}</div>
+        <div class="prod-margin">Margen: ${margin}</div>
+        <div class="prod-stock" style="${stockColor}">Stock: ${p.stock} unid.</div>
+        <div class="prod-actions">
+          <button onclick="editProd(${p.id})">Editar</button>
+          <button class="btn-add" onclick="addToOrder(${p.id})">+ Venta</button>
+        </div>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+function filterCat(){ buildCatalog(); }
+function setCatFilter(el){
+  document.querySelectorAll('.cat-filter-btn').forEach(b=>b.classList.remove('sel'));
+  el.classList.add('sel'); catFilter=el.dataset.cat; buildCatalog();
+}
+
+function openNewProd(){
+  editingId=null;
+  document.getElementById('modalTitle').textContent='Nuevo producto';
+  ['pNombre','pPrecio','pCosto','pSku','pStock','pDesc','pEmoji'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('pCat').value='Hamburguesas';
+  document.getElementById('pEstado').value='activo';
+  document.getElementById('modalMargin').textContent='';
+  document.getElementById('prodModal').classList.add('open');
+  ['pPrecio','pCosto'].forEach(id=>document.getElementById(id).oninput=updateMarginPreview);
+}
+
+function editProd(id){
+  const p=products.find(x=>x.id===id); if(!p) return;
+  editingId=id;
+  document.getElementById('modalTitle').textContent='Editar producto';
+  document.getElementById('pNombre').value=p.name;
+  document.getElementById('pCat').value=p.cat;
+  document.getElementById('pPrecio').value=p.price;
+  document.getElementById('pCosto').value=p.cost;
+  document.getElementById('pSku').value=p.sku;
+  document.getElementById('pStock').value=p.stock;
+  document.getElementById('pDesc').value=p.desc;
+  document.getElementById('pEmoji').value=p.emoji;
+  document.getElementById('pEstado').value=p.estado;
+  updateMarginPreview();
+  document.getElementById('prodModal').classList.add('open');
+  ['pPrecio','pCosto'].forEach(id=>document.getElementById(id).oninput=updateMarginPreview);
+}
+
+function updateMarginPreview(){
+  const precio=parseFloat(document.getElementById('pPrecio').value)||0;
+  const costo=parseFloat(document.getElementById('pCosto').value)||0;
+  const el=document.getElementById('modalMargin');
+  if(precio&&costo){ const m=((precio-costo)/precio*100).toFixed(1); el.textContent=`Margen calculado: ${m}% | Utilidad bruta: S/ ${(precio-costo).toFixed(2)}`; }
+  else el.textContent='';
+}
+
+function closeModal(){ document.getElementById('prodModal').classList.remove('open'); }
+
+function saveProd(){
+  const nombre=document.getElementById('pNombre').value.trim();
+  const precio=parseFloat(document.getElementById('pPrecio').value);
+  if(!nombre||!precio){ alert('Nombre y precio son obligatorios'); return; }
+  const p={
+    id:editingId||nextId++, name:nombre, cat:document.getElementById('pCat').value,
+    price:precio, cost:parseFloat(document.getElementById('pCosto').value)||0,
+    sku:document.getElementById('pSku').value||'EB-'+String(nextId).padStart(3,'0'),
+    stock:parseInt(document.getElementById('pStock').value)||0,
+    desc:document.getElementById('pDesc').value,
+    emoji:document.getElementById('pEmoji').value||'🍽️',
+    estado:document.getElementById('pEstado').value,
+  };
+  if(editingId){ const idx=products.findIndex(x=>x.id===editingId); products[idx]=p; }
+  else products.push(p);
+  closeModal(); buildCatalog(); buildPOS();
+}
+
+/* ── POS ── */
+let order=[];
+let boleN=2566;
+
+function buildPOS(){
+  const g=document.getElementById('posGrid');
+  g.innerHTML=products.filter(p=>p.estado==='activo').slice(0,9).map(p=>
+    `<div class="pos-item" onclick="addToOrder(${p.id})">
+      <span class="pos-emoji">${p.emoji}</span>
+      <div class="pos-name">${p.name.length>20?p.name.slice(0,18)+'…':p.name}</div>
+      <div class="pos-price">S/ ${p.price.toFixed(2)}</div>
+    </div>`
+  ).join('');
+}
+
+function addToOrder(id){
+  const p=products.find(x=>x.id===id); if(!p) return;
+  const ex=order.find(x=>x.id===id);
+  if(ex) ex.qty++;
+  else order.push({...p,qty:1});
+  renderOrder();
+  const page=document.getElementById('page-pos');
+  if(page&&!page.classList.contains('active')) showPage('pos');
+}
+
+function removeFromOrder(id){
+  const ex=order.find(x=>x.id===id); if(!ex) return;
+  if(ex.qty>1) ex.qty--; else order=order.filter(x=>x.id!==id);
+  renderOrder();
+}
+
+function renderOrder(){
+  const list=document.getElementById('orderList');
+  const sum=document.getElementById('orderSummary');
+  if(!order.length){
+    list.innerHTML='<p style="color:var(--txt2);font-size:12px;text-align:center;padding:20px">Agrega productos</p>';
+    sum.innerHTML=''; return;
+  }
+  const total=order.reduce((a,x)=>a+x.price*x.qty,0);
+  const igv=total/1.18*0.18;
+  const base=total-igv;
+  list.innerHTML=order.map(x=>`<div class="order-row">
+    <span>${x.name.length>22?x.name.slice(0,20)+'…':x.name} ×${x.qty}</span>
+    <span style="display:flex;align-items:center;gap:6px">
+      <span>S/ ${(x.price*x.qty).toFixed(2)}</span>
+      <button class="btn-sm" onclick="removeFromOrder(${x.id})">−</button>
+    </span>
+  </div>`).join('');
+  sum.innerHTML=`<div style="font-size:11px;color:var(--txt2);margin-top:6px">Base: S/ ${base.toFixed(2)} + IGV: S/ ${igv.toFixed(2)}</div>
+  <div class="order-total"><span>Total</span><span style="color:var(--r)">S/ ${total.toFixed(2)}</span></div>`;
+}
+
+function clearOrder(){ order=[]; renderOrder(); document.getElementById('checkMsg').innerHTML=''; }
+
+function checkout(){
+  if(!order.length) return;
+  const total=order.reduce((a,x)=>a+x.price*x.qty,0);
+  document.getElementById('checkMsg').innerHTML=`<span style="color:var(--g)">✓ Boleta B001-${boleN++} emitida · S/ ${total.toFixed(2)} · CDR: Aceptado</span>`;
+  clearOrder();
+}
+
+/* ── AMORTIZACIÓN ── */
+function calcAmort(){
+  const monto=parseFloat(document.getElementById('sMonto').value)||0;
+  const tea=parseFloat(document.getElementById('sTea').value)/100||0;
+  const n=parseInt(document.getElementById('sPlazo').value)||12;
+  const metodo=document.getElementById('sMetodo').value;
+  const tem=Math.pow(1+tea,1/12)-1;
+  let rows=[],totI=0;
+
+  if(metodo==='francesa'){
+    const c=monto*(tem*Math.pow(1+tem,n))/(Math.pow(1+tem,n)-1);
+    let s=monto;
+    for(let i=1;i<=n;i++){const in2=s*tem,am=c-in2,itf=c*0.00005;totI+=in2;rows.push({i,s,am,in2,itf,c:c+itf});s-=am;}
+  }else if(metodo==='alemana'){
+    const af=monto/n;let s=monto;
+    for(let i=1;i<=n;i++){const in2=s*tem,c=af+in2,itf=c*0.00005;totI+=in2;rows.push({i,s,am:af,in2,itf,c:c+itf});s-=af;}
+  }else{
+    let s=monto;
+    for(let i=1;i<=n;i++){const in2=monto*tem,am=i===n?monto:0,c=in2+am,itf=c*0.00005;totI+=in2;rows.push({i,s,am,in2,itf,c:c+itf});s-=am;}
+  }
+
+  const el1=document.getElementById('simCuota'),el2=document.getElementById('simIntereses');
+  if(el1) el1.textContent='S/ '+(rows[0]?rows[0].c.toFixed(2):'—');
+  if(el2) el2.textContent='S/ '+totI.toFixed(2);
+
+  const d=new Date(2026,0,15);
+  document.getElementById('schedBody').innerHTML=rows.map(r=>{
+    const fd=new Date(d);fd.setMonth(d.getMonth()+r.i-1);
+    const f=fd.toLocaleDateString('es-PE',{day:'2-digit',month:'2-digit',year:'2-digit'});
+    return`<div class="sch-row"><span>${r.i}</span><span>${f}</span><span>${r.s.toFixed(0)}</span><span>${r.am.toFixed(2)}</span><span>${r.in2.toFixed(2)}</span><span>${r.itf.toFixed(2)}</span><span style="font-weight:500">${r.c.toFixed(2)}</span></div>`;
+  }).join('');
+}
+
+/* ── CHARTS ── */
+let chartsInited=false;
+function initCharts(){
+  if(chartsInited) return; chartsInited=true;
+  const meses=['Ene','Feb','Mar','Abr','May','Jun','Jul','Ago','Sep','Oct','Nov','Dic'];
+  new Chart(document.getElementById('cVentas'),{type:'line',data:{labels:meses,datasets:[{label:'Ventas S/',data:[32000,35000,36500,38000,38475,40500,43200,45000,46800,50400,52000,55000],borderColor:'#8B0000',backgroundColor:'rgba(139,0,0,0.06)',tension:0.4,pointRadius:3,borderWidth:2}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{ticks:{callback:v=>'S/'+Math.round(v/1000)+'k',font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}},x:{ticks:{font:{size:10}},grid:{display:false}}}}});
+  new Chart(document.getElementById('cInversion'),{type:'doughnut',data:{labels:['Tangibles','Intangibles','K. Trabajo'],datasets:[{data:[75424,8640,29880],backgroundColor:['#8B0000','#C9A84C','#888780'],borderWidth:0}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom',labels:{font:{size:10},boxWidth:9}}}}});
+  new Chart(document.getElementById('cTop'),{type:'bar',data:{labels:['Smash Doble','H. Carne Prem.','H. Pollo Crispy','H. Carne Clás.','Salchipapa Esp.'],datasets:[{label:'S/',data:[9800,7200,5850,5200,3600],backgroundColor:'#8B0000',borderRadius:4}]},options:{indexAxis:'y',responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{x:{ticks:{font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}},y:{ticks:{font:{size:10}}}}}});
+  new Chart(document.getElementById('cFlujo'),{type:'bar',data:{labels:['Mes1','Mes2','Mes3','Mes4','Mes5','Mes6'],datasets:[{label:'Ingresos',data:[38475,40500,43200,45000,46800,50400],backgroundColor:'rgba(139,0,0,0.15)',borderColor:'#8B0000',borderWidth:1.5,borderRadius:3},{label:'Flujo neto',data:[8618,10643,13000,14800,16300,19900],backgroundColor:'rgba(59,109,17,0.15)',borderColor:'#3B6D11',borderWidth:1.5,borderRadius:3}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{labels:{font:{size:10},boxWidth:9}}},scales:{y:{ticks:{callback:v=>'S/'+Math.round(v/1000)+'k',font:{size:10}},grid:{color:'rgba(0,0,0,0.05)'}},x:{ticks:{font:{size:10}},grid:{display:false}}}}});
+}
+
+document.getElementById('prodModal').addEventListener('click',function(e){if(e.target===this)closeModal();});
+</script>
+</body>
+</html>
